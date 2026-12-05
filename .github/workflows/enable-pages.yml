@@ -35,6 +35,19 @@ jobs:
             echo "enabled=true" >> "${GITHUB_OUTPUT}"
             exit 0
           fi
+          build_code=$(curl -sS -D /tmp/build-headers -o /tmp/build-body -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages/builds")
+          echo "build_status=${build_code}"
+          grep -iE '^(HTTP/|x-accepted-github-permissions|x-github-request-id)' /tmp/build-headers || true
+          cat /tmp/build-body
+          echo
+          if [ "${build_code}" = "201" ] || [ "${build_code}" = "200" ] || [ "${build_code}" = "204" ]; then
+            echo "enabled=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
           echo "enabled=false" >> "${GITHUB_OUTPUT}"
 
   deploy:
